@@ -1,0 +1,386 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   AGY Web — 3 Handcrafted Themes: Obsidian (Dark) · Daylight (Light) · Starfield
+   ============================================================================ */
+
+:root,
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg-canvas: #0b0e14;
+  --bg-sidebar: #0e1118;
+  --bg-surface: #131722;
+  --bg-elevated: #191f2e;
+  --bg-hover: rgba(255, 255, 255, 0.048);
+  --bg-active: rgba(99, 102, 241, 0.14);
+  --bg-glass: rgba(18, 22, 33, 0.82);
+  --bg-code: #0a0d14;
+  --bg-code-header: #111622;
+  --bg-user-bubble: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.09));
+
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-accent: rgba(99, 102, 241, 0.48);
+
+  --text-primary: #edf1f8;
+  --text-secondary: #9aa5ba;
+  --text-muted: #68738a;
+
+  --accent: #6366f1;
+  --accent-bright: #818cf8;
+  --accent-cyan: #38bdf8;
+  --accent-glow: rgba(99, 102, 241, 0.25);
+
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --err: #f87171;
+  --think: #c084fc;
+
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.36);
+  --shadow-pop: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="daylight"] {
+  color-scheme: light;
+  --bg-canvas: #f8f9fc;
+  --bg-sidebar: #f1f3f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f5f7fb;
+  --bg-hover: rgba(15, 23, 42, 0.045);
+  --bg-active: rgba(79, 70, 229, 0.1);
+  --bg-glass: rgba(255, 255, 255, 0.86);
+  --bg-code: #f6f8fb;
+  --bg-code-header: #eceff5;
+  --bg-user-bubble: linear-gradient(135deg, rgba(79, 70, 229, 0.09), rgba(14, 165, 233, 0.06));
+
+  --border-subtle: rgba(15, 23, 42, 0.075);
+  --border-default: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  --border-accent: rgba(79, 70, 229, 0.42);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #7c899e;
+
+  --accent: #4f46e5;
+  --accent-bright: #4338ca;
+  --accent-cyan: #0284c7;
+  --accent-glow: rgba(79, 70, 229, 0.14);
+
+  --ok: #059669;
+  --warn: #d97706;
+  --err: #dc2626;
+  --think: #7c3aed;
+
+  --shadow-card: 0 6px 24px rgba(15, 23, 42, 0.06);
+  --shadow-pop: 0 18px 44px rgba(15, 23, 42, 0.14);
+}
+
+[data-theme="starfield"] {
+  color-scheme: dark;
+  --bg-canvas: #050814;
+  --bg-sidebar: rgba(8, 13, 28, 0.84);
+  --bg-surface: rgba(13, 20, 40, 0.72);
+  --bg-elevated: rgba(20, 30, 58, 0.78);
+  --bg-hover: rgba(125, 211, 252, 0.075);
+  --bg-active: rgba(56, 189, 248, 0.16);
+  --bg-glass: rgba(10, 16, 34, 0.78);
+  --bg-code: rgba(5, 8, 19, 0.88);
+  --bg-code-header: rgba(14, 22, 44, 0.92);
+  --bg-user-bubble: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(167, 139, 250, 0.14));
+
+  --border-subtle: rgba(148, 163, 255, 0.12);
+  --border-default: rgba(148, 163, 255, 0.18);
+  --border-strong: rgba(148, 163, 255, 0.28);
+  --border-accent: rgba(56, 189, 248, 0.52);
+
+  --text-primary: #eef4ff;
+  --text-secondary: #a5b4d4;
+  --text-muted: #6c7ea3;
+
+  --accent: #38bdf8;
+  --accent-bright: #7dd3fc;
+  --accent-cyan: #a78bfa;
+  --accent-glow: rgba(56, 189, 248, 0.28);
+
+  --ok: #34d399;
+  --warn: #fcd34d;
+  --err: #fb7185;
+  --think: #c4b5fd;
+
+  --shadow-card: 0 14px 38px rgba(0, 4, 18, 0.56);
+  --shadow-pop: 0 24px 60px rgba(0, 4, 22, 0.72);
+}
+
+/* ============================================================================
+   Base Reset & Typography
+   ============================================================================ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Custom ultra-clean scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* ============================================================================
+   Starfield Atmospheric Backdrop (lightweight CSS, zero canvas overhead)
+   ============================================================================ */
+.starfield-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  overflow: hidden;
+}
+
+[data-theme="starfield"] .starfield-backdrop {
+  opacity: 1;
+}
+
+.starfield-nebula {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(600px 420px at 16% 18%, rgba(56, 189, 248, 0.14), transparent 68%),
+    radial-gradient(640px 480px at 84% 22%, rgba(139, 92, 246, 0.15), transparent 70%),
+    radial-gradient(520px 380px at 52% 88%, rgba(99, 102, 241, 0.11), transparent 72%);
+  filter: blur(8px);
+}
+
+.starfield-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.2px 1.2px at 8% 14%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 24% 38%, rgba(186, 230, 253, 0.8), transparent),
+    radial-gradient(1px 1px at 41% 12%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.6px 1.6px at 67% 28%, rgba(221, 214, 254, 0.85), transparent),
+    radial-gradient(1.2px 1.2px at 88% 16%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1px 1px at 15% 74%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.4px 1.4px at 54% 66%, rgba(186, 230, 253, 0.75), transparent),
+    radial-gradient(1.1px 1.1px at 78% 82%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.3px 1.3px at 93% 61%, rgba(196, 181, 253, 0.78), transparent),
+    radial-gradient(1px 1px at 33% 89%, rgba(255, 255, 255, 0.55), transparent);
+  background-size: 420px 360px;
+  animation: starTwinkle 9s ease-in-out infinite alternate;
+}
+
+@keyframes starTwinkle {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0.95;
+  }
+}
+
+/* ============================================================================
+   Markdown Typography & Highlight.js Tokens
+   ============================================================================ */
+.agy-markdown {
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.agy-markdown > *:first-child {
+  margin-top: 0;
+}
+.agy-markdown > *:last-child {
+  margin-bottom: 0;
+}
+
+.agy-markdown p {
+  margin: 0.65em 0;
+}
+
+.agy-markdown h1,
+.agy-markdown h2,
+.agy-markdown h3,
+.agy-markdown h4 {
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 1.25em 0 0.55em;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+.agy-markdown h1 { font-size: 1.38em; }
+.agy-markdown h2 { font-size: 1.2em; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.3em; }
+.agy-markdown h3 { font-size: 1.07em; }
+
+.agy-markdown ul,
+.agy-markdown ol {
+  margin: 0.6em 0;
+  padding-left: 1.5em;
+}
+.agy-markdown ul { list-style-type: disc; }
+.agy-markdown ol { list-style-type: decimal; }
+.agy-markdown li { margin: 0.28em 0; }
+.agy-markdown li::marker { color: var(--text-muted); }
+
+.agy-markdown blockquote {
+  margin: 0.8em 0;
+  padding: 0.45em 0.95em;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-hover);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-secondary);
+}
+
+.agy-markdown a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(56, 189, 248, 0.4);
+}
+.agy-markdown a:hover {
+  text-decoration-color: var(--accent-cyan);
+}
+
+.agy-markdown hr {
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  margin: 1.2em 0;
+}
+
+.agy-markdown :not(pre) > code {
+  font-size: 0.87em;
+  padding: 0.14em 0.42em;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-bright);
+}
+
+.agy-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9em 0;
+  font-size: 13.5px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+.agy-markdown th,
+.agy-markdown td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  text-align: left;
+}
+.agy-markdown th {
+  background: var(--bg-elevated);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.agy-markdown tr:last-child td {
+  border-bottom: none;
+}
+.agy-markdown th:last-child,
+.agy-markdown td:last-child {
+  border-right: none;
+}
+
+/* Highlight.js balanced syntax tokens for Dark & Daylight */
+.hljs {
+  background: transparent;
+  color: var(--text-primary);
+}
+[data-theme="obsidian"] .hljs-keyword,
+[data-theme="starfield"] .hljs-keyword { color: #c084fc; }
+[data-theme="obsidian"] .hljs-string,
+[data-theme="starfield"] .hljs-string { color: #86efac; }
+[data-theme="obsidian"] .hljs-number,
+[data-theme="starfield"] .hljs-number,
+[data-theme="obsidian"] .hljs-literal,
+[data-theme="starfield"] .hljs-literal { color: #fbbf24; }
+[data-theme="obsidian"] .hljs-title,
+[data-theme="starfield"] .hljs-title,
+[data-theme="obsidian"] .hljs-function,
+[data-theme="starfield"] .hljs-function { color: #60a5fa; }
+[data-theme="obsidian"] .hljs-comment,
+[data-theme="starfield"] .hljs-comment { color: #64748b; font-style: italic; }
+[data-theme="obsidian"] .hljs-attr,
+[data-theme="starfield"] .hljs-attr,
+[data-theme="obsidian"] .hljs-property,
+[data-theme="starfield"] .hljs-property { color: #38bdf8; }
+[data-theme="obsidian"] .hljs-built_in,
+[data-theme="starfield"] .hljs-built_in,
+[data-theme="obsidian"] .hljs-type,
+[data-theme="starfield"] .hljs-type { color: #f472b6; }
+[data-theme="obsidian"] .hljs-variable,
+[data-theme="starfield"] .hljs-variable { color: #e2e8f0; }
+
+[data-theme="daylight"] .hljs-keyword { color: #7c3aed; }
+[data-theme="daylight"] .hljs-string { color: #15803d; }
+[data-theme="daylight"] .hljs-number,
+[data-theme="daylight"] .hljs-literal { color: #b45309; }
+[data-theme="daylight"] .hljs-title,
+[data-theme="daylight"] .hljs-function { color: #1d4ed8; }
+[data-theme="daylight"] .hljs-comment { color: #64748b; font-style: italic; }
+[data-theme="daylight"] .hljs-attr,
+[data-theme="daylight"] .hljs-property { color: #0369a1; }
+[data-theme="daylight"] .hljs-built_in,
+[data-theme="daylight"] .hljs-type { color: #be185d; }
+
+/* Streaming pulse cursor */
+@keyframes blinkCursor {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.streaming-caret {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 4px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--accent-cyan);
+  animation: blinkCursor 0.9s infinite;
+}
+
+/* Smooth fade-in */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

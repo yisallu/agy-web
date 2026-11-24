@@ -1,0 +1,14 @@
+[Unit]
+Description=Periodic Antigravity CLI (agy) Auto-Updater
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/agy-web
+Environment=HOME=/root
+Environment=PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=AGY_BIN=/root/.local/bin/agy
+Environment=AGY_UPDATE_STATUS_FILE=/opt/agy-web/update_status.json
+ExecStart=/opt/agy-web/.venv/bin/python -m server.updater --auto

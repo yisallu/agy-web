@@ -1,0 +1,23 @@
+[Unit]
+Description=AGY Web — Native Antigravity Coding Agent Workbench
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/agy-web
+Environment=HOME=/root
+Environment=PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=AGY_BIN=/root/.local/bin/agy
+Environment=AGY_WEB_DEFAULT_CWD=/root
+# Optional: protect web UI & API with built-in Cookie login gate
+# Environment=AGY_WEB_PASSWORD_FILE=/opt/agy-web/.agy-web-password
+# Optional: persistent auto-update status log
+Environment=AGY_UPDATE_STATUS_FILE=/opt/agy-web/update_status.json
+ExecStart=/opt/agy-web/.venv/bin/uvicorn server.main:app --host 127.0.0.1 --port 30165 --workers 1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
