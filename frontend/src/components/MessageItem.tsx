@@ -233,7 +233,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
       <div className="flex justify-end animate-fade-in group">
         <div className="max-w-[85%] md:max-w-[78%] flex flex-col items-end gap-1">
           <div
-            className="rounded-2xl rounded-tr-md px-4 py-3 border text-[14.5px] leading-relaxed whitespace-pre-wrap break-words"
+            className="rounded-2xl rounded-tr-md px-4 py-3 border text-[14.5px] leading-[1.68] tracking-[-0.008em] whitespace-pre-wrap break-words"
             style={{
               background: "var(--bg-user-bubble)",
               borderColor: "var(--border-accent)",
@@ -302,7 +302,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
       <div className="flex-1 min-w-0 space-y-2.5">
         {/* Header Metadata Row */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
+          <span className="font-display font-semibold tracking-[-0.02em]" style={{ color: "var(--text-strong)" }}>
             Antigravity
           </span>
           {message.model && (

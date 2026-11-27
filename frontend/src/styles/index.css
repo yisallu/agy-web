@@ -1,6 +1,22 @@
 @import "tailwindcss";
 
 /* ============================================================================
+   Apple-Grade Precision Typography Tokens (Tailwind v4 @theme)
+   - macOS / iOS: Native SF Pro (Text & Display) + PingFang SC + SF Mono
+   - Windows / Linux: Optical-size Inter Variable + Noto Sans SC Variable + JetBrains Mono Variable
+   ============================================================================ */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter",
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans SC Variable", "Noto Sans SC",
+    "Microsoft YaHei UI", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Inter",
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans SC Variable", "Noto Sans SC",
+    "Microsoft YaHei UI", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono Variable", "JetBrains Mono", ui-monospace,
+    SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* ============================================================================
    AGY Web — 3 Handcrafted Themes: Obsidian (Dark) · Daylight (Light) · Starfield
    ============================================================================ */
 
@@ -18,14 +34,15 @@
   --bg-code-header: #111622;
   --bg-user-bubble: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.09));
 
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-default: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-default: rgba(255, 255, 255, 0.115);
+  --border-strong: rgba(255, 255, 255, 0.19);
   --border-accent: rgba(99, 102, 241, 0.48);
 
-  --text-primary: #edf1f8;
-  --text-secondary: #9aa5ba;
-  --text-muted: #68738a;
+  --text-strong: #ffffff;
+  --text-primary: #f5f5f7;
+  --text-secondary: #9da6b8;
+  --text-muted: #6e778c;
 
   --accent: #6366f1;
   --accent-bright: #818cf8;
@@ -59,9 +76,10 @@
   --border-strong: rgba(15, 23, 42, 0.2);
   --border-accent: rgba(79, 70, 229, 0.42);
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #7c899e;
+  --text-strong: #0a0a0c;
+  --text-primary: #1d1d1f;
+  --text-secondary: #515868;
+  --text-muted: #86868b;
 
   --accent: #4f46e5;
   --accent-bright: #4338ca;
@@ -95,9 +113,10 @@
   --border-strong: rgba(148, 163, 255, 0.28);
   --border-accent: rgba(56, 189, 248, 0.52);
 
-  --text-primary: #eef4ff;
-  --text-secondary: #a5b4d4;
-  --text-muted: #6c7ea3;
+  --text-strong: #ffffff;
+  --text-primary: #f5f7ff;
+  --text-secondary: #a8b5d4;
+  --text-muted: #7082a8;
 
   --accent: #38bdf8;
   --accent-bright: #7dd3fc;
@@ -114,10 +133,16 @@
 }
 
 /* ============================================================================
-   Base Reset & Typography
+   Base Reset & Apple-Grade Precision Typography
    ============================================================================ */
 * {
   box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 html,
@@ -129,15 +154,76 @@ body,
   overflow: hidden;
   background: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  font-synthesis-weight: none;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01", "kern";
+  letter-spacing: -0.011em;
+  text-rendering: optimizeLegibility;
+  text-autospace: normal;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-feature-settings: inherit;
+  font-optical-sizing: auto;
+  letter-spacing: inherit;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.32);
+  color: var(--text-strong);
+}
+
+[data-theme="daylight"] ::selection {
+  background: rgba(79, 70, 229, 0.18);
+  color: var(--text-strong);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.028em;
+}
+
 code,
 pre,
+kbd,
 .font-mono {
-  font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
+  font-feature-settings: "calt" 1;
+  font-variant-ligatures: contextual;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Apple-style display title finish */
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.032em;
+  line-height: 1.18;
+  color: var(--text-strong);
+}
+
+[data-theme="obsidian"] .hero-title,
+[data-theme="starfield"] .hero-title {
+  background: linear-gradient(180deg, #ffffff 18%, rgba(235, 240, 255, 0.78) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Custom ultra-clean scrollbars */
@@ -211,13 +297,16 @@ pre,
 }
 
 /* ============================================================================
-   Markdown Typography & Highlight.js Tokens
+   Markdown Typography & Highlight.js Tokens (Apple Documentation Precision)
    ============================================================================ */
 .agy-markdown {
   font-size: 14.5px;
+  font-weight: 400;
   line-height: 1.72;
+  letter-spacing: -0.008em;
   color: var(--text-primary);
   word-break: break-word;
+  text-autospace: normal;
 }
 
 .agy-markdown > *:first-child {
@@ -228,39 +317,46 @@ pre,
 }
 
 .agy-markdown p {
-  margin: 0.65em 0;
+  margin: 0.7em 0;
+}
+
+.agy-markdown strong,
+.agy-markdown b {
+  font-weight: 600;
+  color: var(--text-strong);
 }
 
 .agy-markdown h1,
 .agy-markdown h2,
 .agy-markdown h3,
 .agy-markdown h4 {
-  font-weight: 650;
-  line-height: 1.35;
-  margin: 1.25em 0 0.55em;
-  letter-spacing: -0.015em;
-  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.35em 0 0.55em;
+  color: var(--text-strong);
 }
-.agy-markdown h1 { font-size: 1.38em; }
-.agy-markdown h2 { font-size: 1.2em; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.3em; }
-.agy-markdown h3 { font-size: 1.07em; }
+.agy-markdown h1 { font-size: 1.4em; letter-spacing: -0.03em; }
+.agy-markdown h2 { font-size: 1.2em; letter-spacing: -0.024em; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.32em; }
+.agy-markdown h3 { font-size: 1.06em; letter-spacing: -0.018em; }
+.agy-markdown h4 { font-size: 0.98em; letter-spacing: -0.014em; }
 
 .agy-markdown ul,
 .agy-markdown ol {
-  margin: 0.6em 0;
+  margin: 0.65em 0;
   padding-left: 1.5em;
 }
 .agy-markdown ul { list-style-type: disc; }
 .agy-markdown ol { list-style-type: decimal; }
-.agy-markdown li { margin: 0.28em 0; }
+.agy-markdown li { margin: 0.3em 0; }
 .agy-markdown li::marker { color: var(--text-muted); }
 
 .agy-markdown blockquote {
-  margin: 0.8em 0;
-  padding: 0.45em 0.95em;
-  border-left: 3px solid var(--accent);
+  margin: 0.85em 0;
+  padding: 0.5em 1em;
+  border-left: 2.5px solid var(--accent);
   background: var(--bg-hover);
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 10px 10px 0;
   color: var(--text-secondary);
 }
 
@@ -268,7 +364,9 @@ pre,
   color: var(--accent-cyan);
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: rgba(56, 189, 248, 0.4);
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(56, 189, 248, 0.38);
+  transition: text-decoration-color 0.15s ease;
 }
 .agy-markdown a:hover {
   text-decoration-color: var(--accent-cyan);
@@ -277,23 +375,31 @@ pre,
 .agy-markdown hr {
   border: none;
   border-top: 1px solid var(--border-subtle);
-  margin: 1.2em 0;
+  margin: 1.3em 0;
 }
 
 .agy-markdown :not(pre) > code {
-  font-size: 0.87em;
-  padding: 0.14em 0.42em;
+  font-size: 0.855em;
+  font-weight: 500;
+  padding: 0.14em 0.44em;
   border-radius: 6px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--accent-bright);
+  letter-spacing: -0.015em;
+}
+
+.agy-markdown pre code {
+  line-height: 1.65;
+  font-weight: 420;
 }
 
 .agy-markdown table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.9em 0;
+  margin: 0.95em 0;
   font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
@@ -307,8 +413,9 @@ pre,
 }
 .agy-markdown th {
   background: var(--bg-elevated);
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
 }
 .agy-markdown tr:last-child td {
   border-bottom: none;

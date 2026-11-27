@@ -195,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-sm tracking-tight truncate">AGY Web</span>
+                <span className="font-display font-semibold text-[14px] tracking-[-0.024em] truncate">AGY Web</span>
                 {agyVersion && agyVersion !== "unknown" && (
                   <button
                     type="button"
@@ -417,9 +417,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               </div>
                             ) : (
                               <span
-                                className="text-[13px] font-medium truncate flex-1"
+                                className="text-[13px] font-medium tracking-[-0.012em] truncate flex-1"
                                 style={{
-                                  color: active ? "var(--text-primary)" : "var(--text-primary)",
+                                  color: active ? "var(--text-strong)" : "var(--text-primary)",
                                 }}
                               >
                                 {s.title}
@@ -428,7 +428,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           </div>
 
                           <div
-                            className="flex items-center justify-between text-[11px] gap-2"
+                            className="flex items-center justify-between text-[11px] tabular-nums gap-2"
                             style={{ color: "var(--text-muted)" }}
                           >
                             <span className="truncate font-mono text-[10.5px]">

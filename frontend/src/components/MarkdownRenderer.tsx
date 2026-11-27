@@ -74,7 +74,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ className, children }) => {
           {copied ? "已复制" : "复制"}
         </button>
       </div>
-      <pre className="m-0 p-3.5 overflow-x-auto text-[13px] leading-relaxed font-mono">
+      <pre className="m-0 p-3.5 overflow-x-auto text-[12.8px] leading-[1.65] font-mono">
         <code
           className="hljs"
           dangerouslySetInnerHTML={{ __html: highlighted }}

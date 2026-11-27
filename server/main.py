@@ -110,7 +110,10 @@ async def auth_gate_middleware(request: Request, call_next: Any) -> Any:
         return await call_next(request)
     if not is_authenticated(request):
         return unauthorized_response(request)
-    return await call_next(request)
+    response = await call_next(request)
+    if path.startswith("/assets/") and response.status_code == 200:
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    return response
 
 
 @app.get("/login")

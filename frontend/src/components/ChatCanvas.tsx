@@ -135,14 +135,14 @@ export const ChatCanvas: React.FC<ChatCanvasProps> = ({
               </div>
             </div>
 
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-center mb-2">
+            <h1 className="hero-title text-2xl sm:text-[30px] text-center mb-2">
               Antigravity Web 工作台
             </h1>
             <p
-              className="text-xs sm:text-sm text-center max-w-md mb-5 leading-relaxed"
+              className="text-[13px] sm:text-[14px] text-center max-w-md mb-5 leading-relaxed tracking-[-0.008em]"
               style={{ color: "var(--text-secondary)" }}
             >
-              原生直驱 <code className="font-mono">agy</code> CLI 引擎 · 实时流式思考与工具调用 · 随时接管终端历史会话
+              原生直驱 <code className="font-mono text-[12.5px]">agy</code> CLI 引擎 · 实时流式思考与工具调用 · 随时接管终端历史会话
             </p>
 
             {/* Current Workspace Card */}
@@ -200,7 +200,7 @@ export const ChatCanvas: React.FC<ChatCanvasProps> = ({
                       >
                         <Icon className="w-4 h-4" />
                       </span>
-                      <span className="text-[13.5px] font-semibold">{card.title}</span>
+                      <span className="font-display text-[13.5px] font-semibold tracking-[-0.016em]">{card.title}</span>
                     </div>
                     <p className="text-xs leading-relaxed m-0" style={{ color: "var(--text-secondary)" }}>
                       {card.desc}

@@ -129,9 +129,23 @@ def render_login_page(next_url: str = "/", error: str = "") -> str:
         radial-gradient(620px 420px at 22% 18%, rgba(99, 102, 241, 0.16), transparent 68%),
         radial-gradient(580px 440px at 80% 82%, rgba(56, 189, 248, 0.14), transparent 70%),
         #0b0e14;
-      color: #edf1f8;
-      font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+      color: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      font-optical-sizing: auto;
+      font-kerning: normal;
+      font-synthesis-weight: none;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01", "kern";
+      letter-spacing: -0.011em;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       padding: 20px;
+    }}
+    input, button {{
+      font-family: inherit;
+      font-feature-settings: inherit;
+      letter-spacing: inherit;
+      -webkit-font-smoothing: antialiased;
     }}
     .card {{
       width: 100%;
@@ -160,21 +174,27 @@ def render_login_page(next_url: str = "/", error: str = "") -> str:
     }}
     h1 {{
       margin: 0 0 6px;
-      font-size: 20px;
-      font-weight: 700;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Noto Sans SC", sans-serif;
+      font-size: 21px;
+      font-weight: 600;
       text-align: center;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.028em;
+      background: linear-gradient(180deg, #ffffff 20%, rgba(235, 240, 255, 0.8) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }}
     .sub {{
       margin: 0 0 24px;
       font-size: 13px;
-      color: #9aa5ba;
+      color: #9da6b8;
       text-align: center;
+      line-height: 1.5;
     }}
     label {{
       display: block;
       font-size: 12px;
-      color: #9aa5ba;
+      color: #9da6b8;
       margin-bottom: 8px;
       font-weight: 500;
     }}
@@ -184,7 +204,7 @@ def render_login_page(next_url: str = "/", error: str = "") -> str:
       border-radius: 13px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(11, 14, 20, 0.78);
-      color: #edf1f8;
+      color: #f5f5f7;
       font-size: 14px;
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
