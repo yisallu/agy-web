@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Brain,
   ChevronRight,
@@ -27,30 +27,21 @@ function formatTokens(n?: number): string {
   return String(n);
 }
 
-function estimateMsgTokens(msg: ChatMessage): number {
+function estimateStrTokens(s?: string): number {
+  if (!s) return 0;
   let cjk = 0;
   let other = 0;
-  const countStr = (s?: string) => {
-    if (!s) return;
-    for (let i = 0; i < s.length; i++) {
-      const code = s.charCodeAt(i);
-      if (
-        (code >= 0x4e00 && code <= 0x9fff) ||
-        (code >= 0x3400 && code <= 0x4dbf) ||
-        (code >= 0x3000 && code <= 0x303f) ||
-        (code >= 0xff00 && code <= 0xffef)
-      ) {
-        cjk++;
-      } else {
-        other++;
-      }
-    }
-  };
-  countStr(msg.content);
-  countStr(msg.thinking);
-  if (msg.tools) {
-    for (const t of msg.tools) {
-      countStr(JSON.stringify(t.parameters || {}));
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (
+      (code >= 0x4e00 && code <= 0x9fff) ||
+      (code >= 0x3400 && code <= 0x4dbf) ||
+      (code >= 0x3000 && code <= 0x303f) ||
+      (code >= 0xff00 && code <= 0xffef)
+    ) {
+      cjk++;
+    } else {
+      other++;
     }
   }
   return Math.round(cjk * 0.72 + other * 0.28);
@@ -97,13 +88,20 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
   const isStreaming = message.status === "STREAMING";
   const isUser = message.role === "user";
 
-  const estTokens = isStreaming ? estimateMsgTokens(message) : 0;
+  const estTokens = useMemo(() => {
+    if (!isStreaming) return 0;
+    return (
+      estimateStrTokens(message.content) +
+      estimateStrTokens(message.thinking) +
+      (message.tools ? message.tools.length * 18 : 0)
+    );
+  }, [isStreaming, message.content, message.thinking, message.tools?.length]);
   const latestTokensRef = useRef(0);
   latestTokensRef.current = estTokens;
   const samplesRef = useRef<{ t: number; tok: number }[]>([]);
   const firstTokTimeRef = useRef<number | null>(null);
 
-  // Silky 100ms sliding-window speedometer while streaming (like pi-web / omp-web)
+  // Low-overhead 500ms sliding-window speedometer while streaming (pauses when tab hidden)
   useEffect(() => {
     if (!isStreaming) {
       samplesRef.current = [];
@@ -112,6 +110,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
       return;
     }
     const timer = setInterval(() => {
+      if (document.hidden) return;
       const now = Date.now();
       setNowTick(now);
       const tok = latestTokensRef.current;
@@ -122,8 +121,8 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
       }
       const arr = samplesRef.current;
       arr.push({ t: now, tok });
-      // Keep 2.5s rolling window
-      const cutoff = now - 2500;
+      // Keep 3s rolling window
+      const cutoff = now - 3000;
       while (arr.length > 2 && arr[0].t < cutoff) {
         arr.shift();
       }
@@ -131,18 +130,18 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
       const dt = (now - oldest.t) / 1000;
       const dTok = tok - oldest.tok;
       let instant: number | null = null;
-      if (dt >= 0.25 && dTok > 0) {
+      if (dt >= 0.4 && dTok > 0) {
         instant = dTok / dt;
       } else {
         const totalDt = (now - firstTokTimeRef.current) / 1000;
-        if (totalDt >= 0.2) {
+        if (totalDt >= 0.3) {
           instant = tok / totalDt;
         }
       }
       if (instant !== null && Number.isFinite(instant)) {
         setSmoothTps((prev) => (prev === null ? instant : prev * 0.55 + instant! * 0.45));
       }
-    }, 100);
+    }, 500);
     return () => clearInterval(timer);
   }, [isStreaming]);
 
@@ -190,7 +189,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                   submitEdit();
                 }
               }}
-              className="w-full bg-transparent outline-none resize-y text-[14.5px] leading-relaxed"
+              className="w-full bg-transparent outline-none resize-y text-[15.5px] leading-[1.68] tracking-[-0.011em]"
               style={{ color: "var(--text-primary)" }}
             />
             <div className="flex items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
@@ -233,7 +232,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
       <div className="flex justify-end animate-fade-in group">
         <div className="max-w-[85%] md:max-w-[78%] flex flex-col items-end gap-1">
           <div
-            className="rounded-2xl rounded-tr-md px-4 py-3 border text-[14.5px] leading-[1.68] tracking-[-0.008em] whitespace-pre-wrap break-words"
+            className="rounded-2xl rounded-tr-md px-4 py-3 border text-[15.5px] leading-[1.68] tracking-[-0.011em] whitespace-pre-wrap break-words"
             style={{
               background: "var(--bg-user-bubble)",
               borderColor: "var(--border-accent)",
@@ -296,7 +295,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
           color: "var(--accent-bright)",
         }}
       >
-        <Sparkles className={`w-4 h-4 ${isStreaming ? "animate-pulse" : ""}`} />
+        <Sparkles className="w-4 h-4" />
       </div>
 
       <div className="flex-1 min-w-0 space-y-2.5">
@@ -376,7 +375,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                 }}
               >
                 <span
-                  className="w-1.5 h-1.5 rounded-full animate-ping"
+                  className="w-1.5 h-1.5 rounded-full"
                   style={{ background: "var(--accent-cyan)" }}
                 />
                 执行中
@@ -502,7 +501,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
             ) : (
               <div className="flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
                 <span
-                  className="w-2 h-2 rounded-full animate-pulse"
+                  className="w-2 h-2 rounded-full"
                   style={{ background: "var(--accent-cyan)" }}
                 />
                 等待模型响应…

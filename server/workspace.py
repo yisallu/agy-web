@@ -11,7 +11,7 @@ import mimetypes
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 IGNORE_DIRS = {
     ".git",
@@ -30,6 +30,50 @@ IGNORE_DIRS = {
 }
 
 MAX_READ_BYTES = 512 * 1024  # 512 KB text viewer limit
+DRIVES_SENTINEL = "__DRIVES__"
+
+
+def list_windows_drives() -> list[dict[str, Any]]:
+    """Fast listing of mounted Windows drive letters (C:\\, D:\\, etc.)."""
+    if os.name != "nt":
+        return []
+    drives: list[dict[str, Any]] = []
+    try:
+        import ctypes
+
+        bitmask = ctypes.windll.kernel32.GetLogicalDrives()
+        for i in range(26):
+            if not (bitmask & (1 << i)):
+                continue
+            letter = chr(ord("A") + i)
+            root = f"{letter}:\\"
+            if not os.path.exists(root):
+                continue
+            drives.append(
+                {
+                    "name": f"{letter}:\\",
+                    "path": root,
+                    "is_dir": True,
+                    "size": 0,
+                    "mtime": 0,
+                    "ext": "",
+                }
+            )
+    except Exception:
+        for letter in "CDEFGHIJKLMNOPQRSTUVWXYZ":
+            root = f"{letter}:\\"
+            if os.path.exists(root):
+                drives.append(
+                    {
+                        "name": root,
+                        "path": root,
+                        "is_dir": True,
+                        "size": 0,
+                        "mtime": 0,
+                        "ext": "",
+                    }
+                )
+    return drives
 
 
 def get_default_cwd() -> str:
@@ -55,7 +99,21 @@ def resolve_safe_path(root: str, rel_or_abs: str = "") -> Path:
 
 
 def list_directory(path_str: str, show_hidden: bool = False) -> dict[str, Any]:
-    target = Path(path_str or get_default_cwd()).expanduser().resolve()
+    raw = (path_str or "").strip()
+    if os.name == "nt":
+        if raw == DRIVES_SENTINEL:
+            return {
+                "path": DRIVES_SENTINEL,
+                "name": "我的电脑",
+                "parent": None,
+                "is_drives": True,
+                "entries": list_windows_drives(),
+            }
+        # Normalize bare drive letter "D:" -> "D:\\" so Path doesn't resolve to CWD on D:
+        if len(raw) == 2 and raw[1] == ":" and raw[0].isalpha():
+            raw = f"{raw}\\"
+
+    target = Path(raw or get_default_cwd()).expanduser().resolve()
     if not target.exists() or not target.is_dir():
         raise FileNotFoundError(f"目录不存在: {target}")
 
@@ -84,7 +142,12 @@ def list_directory(path_str: str, show_hidden: bool = False) -> dict[str, Any]:
         raise PermissionError(f"无权限访问目录: {target}") from exc
 
     entries.sort(key=lambda e: (0 if e["is_dir"] else 1, e["name"].lower()))
-    parent = str(target.parent) if target.parent != target else None
+    if target.parent != target:
+        parent: Optional[str] = str(target.parent)
+    elif os.name == "nt":
+        parent = DRIVES_SENTINEL
+    else:
+        parent = None
     return {
         "path": str(target),
         "name": target.name or str(target),

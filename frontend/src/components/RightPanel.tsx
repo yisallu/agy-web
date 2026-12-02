@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Folder,
   FileCode2,
@@ -18,6 +18,9 @@ import {
   ArrowUp,
   Copy,
   Hash,
+  Server,
+  Monitor,
+  HardDrive,
 } from "lucide-react";
 import { api } from "../api";
 import type {
@@ -25,6 +28,7 @@ import type {
   FileReadResponse,
   FsEntry,
   GitStatusResponse,
+  RemoteNodeItem,
   TokenUsage,
 } from "../types";
 import { MarkdownRenderer } from "./MarkdownRenderer";
@@ -34,8 +38,17 @@ interface RightPanelProps {
   onClose: () => void;
   sessionId: string | null;
   cwd: string;
+  nodeId: string;
+  hostname: string;
+  defaultServerCwd: string;
+  nodes: RemoteNodeItem[];
+  pcMode: boolean;
+  onTogglePcMode: (val: boolean) => void;
+  streaming: boolean;
   gitStatus: GitStatusResponse | null;
   onRefreshGit: () => void;
+  onRefreshNodes: () => Promise<void>;
+  onSelectWorkspace: (path: string, nodeId: string) => void;
   artifacts: ArtifactItem[];
   usage: TokenUsage;
   contextUsage?: { used: number; size: number } | null;
@@ -55,13 +68,22 @@ function formatTokens(n?: number): string {
   return String(n);
 }
 
-export const RightPanel: React.FC<RightPanelProps> = ({
+export const RightPanel: React.FC<RightPanelProps> = React.memo(({
   open,
   onClose,
   sessionId,
   cwd,
+  nodeId,
+  hostname,
+  defaultServerCwd,
+  nodes,
+  pcMode,
+  onTogglePcMode,
+  streaming,
   gitStatus,
   onRefreshGit,
+  onRefreshNodes,
+  onSelectWorkspace,
   artifacts,
   usage,
   contextUsage,
@@ -69,13 +91,20 @@ export const RightPanel: React.FC<RightPanelProps> = ({
 }) => {
   const [tab, setTab] = useState<"files" | "git" | "artifacts">("files");
 
-  // File browser state
+  // File browser state (directly browses Linux server OR any connected local PC)
+  const [browseNodeId, setBrowseNodeId] = useState(nodeId);
   const [browsePath, setBrowsePath] = useState(cwd);
+  const [pathDraft, setPathDraft] = useState(cwd === "__DRIVES__" ? "" : cwd);
   const [parentPath, setParentPath] = useState<string | null>(null);
+  const [isDrivesView, setIsDrivesView] = useState(false);
   const [entries, setEntries] = useState<FsEntry[]>([]);
   const [fsLoading, setFsLoading] = useState(false);
+  const [fsError, setFsError] = useState("");
   const [fsFilter, setFsFilter] = useState("");
   const [showHidden, setShowHidden] = useState(false);
+
+  const browseRef = useRef({ path: cwd, nodeId });
+  browseRef.current = { path: browsePath, nodeId: browseNodeId };
 
   // File preview/editor state
   const [openedFile, setOpenedFile] = useState<FileReadResponse | null>(null);
@@ -100,23 +129,35 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   const [diffText, setDiffText] = useState<string>("");
   const [diffLoading, setDiffLoading] = useState(false);
 
-  useEffect(() => {
-    setBrowsePath(cwd);
-    setOpenedFile(null);
-    setSelectedGitFile("");
-    setDiffText("");
-  }, [cwd]);
+  const browseNode = nodes.find((n) => n.id === browseNodeId) || null;
 
-  const loadDir = async (targetPath: string) => {
+  useEffect(() => {
+    const normProp = (cwd || "").replace(/[/\\]+$/, "");
+    const normBrowse = (browseRef.current.path || "").replace(/[/\\]+$/, "");
+    if (normProp !== normBrowse || nodeId !== browseRef.current.nodeId) {
+      setBrowseNodeId(nodeId);
+      setBrowsePath(cwd);
+      setPathDraft(cwd === "__DRIVES__" ? "" : cwd);
+      setOpenedFile(null);
+      setSelectedGitFile("");
+      setDiffText("");
+    }
+  }, [cwd, nodeId]);
+
+  const loadDir = async (targetPath: string, targetNodeId: string) => {
     if (!targetPath) return;
     setFsLoading(true);
+    setFsError("");
     try {
-      const res = await api.fsList(targetPath, showHidden);
+      const res = await api.fsList(targetPath, showHidden, targetNodeId);
       setBrowsePath(res.path);
+      setPathDraft(res.path === "__DRIVES__" ? "" : res.path);
       setParentPath(res.parent);
+      setIsDrivesView(Boolean(res.is_drives));
       setEntries(res.entries);
-    } catch {
+    } catch (err) {
       setEntries([]);
+      setFsError((err as Error).message || "读取目录失败");
     } finally {
       setFsLoading(false);
     }
@@ -124,14 +165,41 @@ export const RightPanel: React.FC<RightPanelProps> = ({
 
   useEffect(() => {
     if (open && tab === "files" && browsePath) {
-      loadDir(browsePath);
+      loadDir(browsePath, browseNodeId);
     }
-  }, [open, tab, browsePath, showHidden]);
+  }, [open, tab, browsePath, browseNodeId, showHidden]);
+
+  const navigateToDir = (nextPath: string, nextNodeId: string, syncWorkspace = true) => {
+    setOpenedFile(null);
+    setFsFilter("");
+    setBrowseNodeId(nextNodeId);
+    setBrowsePath(nextPath);
+    setPathDraft(nextPath === "__DRIVES__" ? "" : nextPath);
+    if (syncWorkspace && !streaming && nextPath && nextPath !== "__DRIVES__") {
+      onSelectWorkspace(nextPath, nextNodeId);
+    }
+  };
+
+  const handleSwitchBrowseNode = (nextNodeId: string) => {
+    if (!nextNodeId) {
+      const target = nodeId === "" && cwd ? cwd : defaultServerCwd || "/root";
+      navigateToDir(target, "", true);
+      return;
+    }
+    const targetNode = nodes.find((n) => n.id === nextNodeId);
+    const startPath =
+      nodeId === nextNodeId && cwd
+        ? cwd
+        : targetNode?.drives?.length
+          ? "__DRIVES__"
+          : targetNode?.default_cwd || "__DRIVES__";
+    navigateToDir(startPath, nextNodeId, startPath !== "__DRIVES__");
+  };
 
   const openFile = async (absPath: string) => {
     setFsLoading(true);
     try {
-      const res = await api.fsRead(absPath);
+      const res = await api.fsRead(absPath, browseNodeId);
       setOpenedFile(res);
       setDraft(res.content || "");
       setEditing(false);
@@ -146,7 +214,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
     if (!openedFile) return;
     setSaving(true);
     try {
-      await api.fsWrite(openedFile.path, draft);
+      await api.fsWrite(openedFile.path, draft, browseNodeId);
       setOpenedFile({ ...openedFile, content: draft });
       setEditing(false);
       setSavedToast(true);
@@ -163,7 +231,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
     setSelectedGitFile(filePath);
     setDiffLoading(true);
     try {
-      const res = await api.gitDiff(cwd, filePath);
+      const res = await api.gitDiff(cwd, filePath, false, nodeId);
       setDiffText(res.diff || "(无文本差异)");
     } catch {
       setDiffText("加载 Diff 失败");
@@ -199,7 +267,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-30 xl:hidden"
+        className="fixed inset-0 bg-black/50 z-30 xl:hidden"
         onClick={onClose}
       />
       <aside
@@ -207,7 +275,6 @@ export const RightPanel: React.FC<RightPanelProps> = ({
         style={{
           background: "var(--bg-sidebar)",
           borderColor: "var(--border-subtle)",
-          backdropFilter: "blur(20px)",
         }}
       >
         {/* Top Segmented Tabs */}
@@ -355,7 +422,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 <div className="flex-1 overflow-auto p-3" style={{ background: "var(--bg-code)" }}>
                   {openedFile.kind === "image" ? (
                     <img
-                      src={`/api/fs/raw?path=${encodeURIComponent(openedFile.path)}`}
+                      src={`/api/fs/raw?path=${encodeURIComponent(openedFile.path)}${browseNodeId ? `&node=${encodeURIComponent(browseNodeId)}` : ""}`}
                       alt={openedFile.name}
                       className="max-w-full rounded-xl border mx-auto"
                       style={{ borderColor: "var(--border-subtle)" }}
@@ -385,17 +452,135 @@ export const RightPanel: React.FC<RightPanelProps> = ({
               </div>
             ) : (
               <>
-                {/* Dir Path Bar */}
+                {/* Machine Switcher + Drives + Path Bar */}
                 <div
                   className="px-3 py-2 border-b space-y-2 shrink-0"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
-                  <div className="flex items-center gap-1.5">
+                  {/* Machine / Node Selector (only shown when PC Mode is enabled) */}
+                  {pcMode && (
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchBrowseNode("")}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors"
+                        style={{
+                          background: !browseNodeId ? "var(--bg-active)" : "var(--bg-surface)",
+                          borderColor: !browseNodeId ? "var(--border-accent)" : "var(--border-subtle)",
+                          color: !browseNodeId ? "var(--accent-bright)" : "var(--text-secondary)",
+                        }}
+                      >
+                        <Server className="w-3 h-3" />
+                        Linux ({hostname || "server"})
+                      </button>
+
+                      {nodes.map((n) => {
+                        const active = browseNodeId === n.id;
+                        return (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => handleSwitchBrowseNode(n.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors"
+                            style={{
+                              background: active ? "rgba(52, 211, 153, 0.16)" : "var(--bg-surface)",
+                              borderColor: active ? "rgba(52, 211, 153, 0.45)" : "var(--border-subtle)",
+                              color: active ? "var(--ok)" : "var(--text-secondary)",
+                            }}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--ok)" }} />
+                            <Monitor className="w-3 h-3" />
+                            {n.name}
+                          </button>
+                        );
+                      })}
+
+                      {nodes.length === 0 && (
+                        <span className="text-[10.5px] px-1.5" style={{ color: "var(--text-muted)" }}>
+                          未检测到本地电脑（运行 start-local-node.ps1）
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => void onRefreshNodes()}
+                        title="刷新在线电脑节点"
+                        className="p-1 rounded-lg border cursor-pointer ml-auto"
+                        style={{
+                          background: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-muted)",
+                        }}
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Direct Drive Chips (C:\ D:\ E:\ F:\) whenever PC Mode is on & browsing a PC node */}
+                  {pcMode && browseNode && browseNode.drives.length > 0 && (
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {browseNode.drives.map((drv) => {
+                        const activeDrive =
+                          !isDrivesView && browsePath.toUpperCase().startsWith(drv.toUpperCase());
+                        return (
+                          <button
+                            key={drv}
+                            type="button"
+                            onClick={() => navigateToDir(drv, browseNode.id, true)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-mono font-semibold cursor-pointer transition-colors"
+                            style={{
+                              background: activeDrive ? "rgba(52, 211, 153, 0.16)" : "var(--bg-surface)",
+                              borderColor: activeDrive ? "rgba(52, 211, 153, 0.45)" : "var(--border-subtle)",
+                              color: activeDrive ? "var(--ok)" : "var(--text-primary)",
+                            }}
+                          >
+                            <HardDrive className="w-3 h-3" style={{ color: "var(--ok)" }} />
+                            {drv}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Quick shortcut to jump into online PC drives even while viewing Linux */}
+                  {pcMode && !browseNode && nodes.length > 0 && nodes[0].drives.length > 0 && (
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="text-[10.5px]" style={{ color: "var(--text-muted)" }}>
+                        {nodes[0].name}:
+                      </span>
+                      {nodes[0].drives.map((drv) => (
+                        <button
+                          key={drv}
+                          type="button"
+                          onClick={() => navigateToDir(drv, nodes[0].id, true)}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10.5px] font-mono font-semibold cursor-pointer hover:bg-[var(--bg-hover)]"
+                          style={{
+                            background: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--ok)",
+                          }}
+                        >
+                          <HardDrive className="w-2.5 h-2.5" />
+                          {drv}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    className="flex items-center gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const v = pathDraft.trim();
+                      if (v) navigateToDir(v, browseNodeId, true);
+                    }}
+                  >
                     {parentPath && (
                       <button
                         type="button"
-                        onClick={() => setBrowsePath(parentPath)}
-                        title="返回上级目录"
+                        onClick={() => navigateToDir(parentPath, browseNodeId, parentPath !== "__DRIVES__")}
+                        title={parentPath === "__DRIVES__" ? "返回磁盘列表" : "返回上级目录"}
                         className="p-1 rounded-lg border cursor-pointer"
                         style={{
                           background: "var(--bg-surface)",
@@ -406,20 +591,23 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <div
-                      className="text-[11px] font-mono truncate flex-1 px-2 py-1 rounded-lg border"
+                    <input
+                      type="text"
+                      value={isDrivesView ? "我的电脑（选择磁盘）" : pathDraft}
+                      onChange={(e) => setPathDraft(e.target.value)}
+                      readOnly={isDrivesView}
+                      className="text-[11px] font-mono flex-1 px-2 py-1 rounded-lg border bg-transparent outline-none min-w-0"
                       style={{
                         background: "var(--bg-surface)",
                         borderColor: "var(--border-subtle)",
-                        color: "var(--text-secondary)",
+                        color: "var(--text-primary)",
                       }}
                       title={browsePath}
-                    >
-                      {browsePath}
-                    </div>
+                    />
                     <button
                       type="button"
-                      onClick={() => loadDir(browsePath)}
+                      onClick={() => loadDir(browsePath, browseNodeId)}
+                      title="刷新当前目录"
                       className="p-1 rounded-lg border cursor-pointer"
                       style={{
                         background: "var(--bg-surface)",
@@ -429,7 +617,35 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${fsLoading ? "animate-spin" : ""}`} />
                     </button>
-                  </div>
+                    <button
+                      type="button"
+                      onClick={() => onTogglePcMode(!pcMode)}
+                      title={pcMode ? "关闭本地电脑目录 (PC 模式)" : "开启本地电脑目录 (PC 模式)"}
+                      className="p-1 rounded-lg border cursor-pointer transition-colors"
+                      style={{
+                        background: pcMode ? "rgba(52, 211, 153, 0.14)" : "var(--bg-surface)",
+                        borderColor: pcMode ? "rgba(52, 211, 153, 0.45)" : "var(--border-subtle)",
+                        color: pcMode ? "var(--ok)" : "var(--text-muted)",
+                      }}
+                    >
+                      <Monitor className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+
+                  {/* If streaming prevented auto-switching cwd, offer manual apply button */}
+                  {!isDrivesView &&
+                    browsePath &&
+                    (browsePath.replace(/[/\\]+$/, "") !== cwd.replace(/[/\\]+$/, "") ||
+                      browseNodeId !== nodeId) && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectWorkspace(browsePath, browseNodeId)}
+                        className="w-full py-1 rounded-lg text-[11px] font-medium text-white cursor-pointer"
+                        style={{ background: "var(--accent)" }}
+                      >
+                        将此目录设为当前编程工作区
+                      </button>
+                    )}
 
                   <div className="flex items-center gap-2">
                     <input
@@ -455,18 +671,33 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                       隐藏项
                     </label>
                   </div>
+
+                  {fsError && (
+                    <div className="text-[11px]" style={{ color: "var(--err)" }}>
+                      {fsError}
+                    </div>
+                  )}
                 </div>
 
-                {/* Entries List */}
+                {/* Entries List — click any folder/drive to open & immediately use as workspace */}
                 <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
                   {filteredEntries.map((entry) => (
                     <div
                       key={entry.path}
-                      onClick={() => (entry.is_dir ? setBrowsePath(entry.path) : openFile(entry.path))}
-                      className="group flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors hover:bg-white/5"
+                      onClick={() =>
+                        entry.is_dir
+                          ? navigateToDir(entry.path, browseNodeId, true)
+                          : openFile(entry.path)
+                      }
+                      className="group flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                     >
-                      {entry.is_dir ? (
-                        <Folder className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--accent-cyan)" }} />
+                      {isDrivesView ? (
+                        <HardDrive className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--ok)" }} />
+                      ) : entry.is_dir ? (
+                        <Folder
+                          className="w-3.5 h-3.5 shrink-0"
+                          style={{ color: browseNodeId ? "var(--ok)" : "var(--accent-cyan)" }}
+                        />
                       ) : [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"].includes(entry.ext) ? (
                         <ImageIcon className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--think)" }} />
                       ) : (
@@ -598,7 +829,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                         key={f.path}
                         type="button"
                         onClick={() => loadDiff(f.path)}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs cursor-pointer hover:bg-white/5 transition-colors"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
                       >
                         <span
                           className="w-6 text-center font-mono text-[10.5px] font-bold rounded px-1 py-0.5 shrink-0"
@@ -824,7 +1055,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                       setTab("files");
                       openFile(art.abs_path);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left text-xs cursor-pointer transition-colors hover:bg-white/5"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left text-xs cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                     style={{
                       background: "var(--bg-surface)",
                       borderColor: "var(--border-subtle)",
@@ -846,4 +1077,4 @@ export const RightPanel: React.FC<RightPanelProps> = ({
       </aside>
     </>
   );
-};
+});

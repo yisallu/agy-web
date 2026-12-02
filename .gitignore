@@ -19,6 +19,7 @@ deploy/nginx-pov.conf
 deploy/agy-web.service
 deploy/agy-update.service
 .agy-web-password
+.agy-node-token
 update_status.json
 .env
 .env.*

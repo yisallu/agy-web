@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import hljs from "highlight.js/lib/common";
 import { Check, Copy } from "lucide-react";
@@ -7,9 +7,17 @@ import { Check, Copy } from "lucide-react";
 interface CodeBlockProps {
   className?: string;
   children?: React.ReactNode;
+  streaming?: boolean;
 }
 
-const CodeBlock: React.FC<CodeBlockProps> = ({ className, children }) => {
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+const CodeBlock: React.FC<CodeBlockProps> = React.memo(({ className, children, streaming }) => {
   const [copied, setCopied] = useState(false);
   const raw = String(children ?? "").replace(/\n$/, "");
   const match = /language-([\w-+#.]+)/.exec(className || "");
@@ -18,18 +26,22 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ className, children }) => {
 
   const highlighted = useMemo(() => {
     if (!isBlock) return "";
+    // Avoid expensive syntax highlighting on every chunk during active streaming when language is unknown or block is huge
+    if (streaming && (!lang || raw.length > 12000)) {
+      return escapeHtml(raw);
+    }
     try {
       if (lang && hljs.getLanguage(lang)) {
         return hljs.highlight(raw, { language: lang, ignoreIllegals: true }).value;
       }
+      if (raw.length > 20000) {
+        return escapeHtml(raw);
+      }
       return hljs.highlightAuto(raw).value;
     } catch {
-      return raw
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+      return escapeHtml(raw);
     }
-  }, [raw, lang, isBlock]);
+  }, [raw, lang, isBlock, streaming]);
 
   if (!isBlock) {
     return <code>{children}</code>;
@@ -74,7 +86,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ className, children }) => {
           {copied ? "已复制" : "复制"}
         </button>
       </div>
-      <pre className="m-0 p-3.5 overflow-x-auto text-[12.8px] leading-[1.65] font-mono">
+      <pre className="m-0 p-3.5 overflow-x-auto text-[13.5px] leading-[1.65] font-mono">
         <code
           className="hljs"
           dangerouslySetInnerHTML={{ __html: highlighted }}
@@ -82,6 +94,48 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ className, children }) => {
       </pre>
     </div>
   );
+});
+
+const REMARK_PLUGINS = [remarkGfm];
+
+const MD_COMPONENTS_STATIC: Components = {
+  code({ className, children }) {
+    return (
+      <CodeBlock className={className} streaming={false}>
+        {children}
+      </CodeBlock>
+    );
+  },
+  pre({ children }) {
+    return <>{children}</>;
+  },
+  a({ href, children }) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    );
+  },
+};
+
+const MD_COMPONENTS_STREAMING: Components = {
+  code({ className, children }) {
+    return (
+      <CodeBlock className={className} streaming={true}>
+        {children}
+      </CodeBlock>
+    );
+  },
+  pre({ children }) {
+    return <>{children}</>;
+  },
+  a({ href, children }) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    );
+  },
 };
 
 interface MarkdownRendererProps {
@@ -94,26 +148,8 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
     return (
       <div className="agy-markdown">
         <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            code({ className, children, ...props }) {
-              return (
-                <CodeBlock className={className} {...props}>
-                  {children}
-                </CodeBlock>
-              );
-            },
-            pre({ children }) {
-              return <>{children}</>;
-            },
-            a({ href, children }) {
-              return (
-                <a href={href} target="_blank" rel="noreferrer">
-                  {children}
-                </a>
-              );
-            },
-          }}
+          remarkPlugins={REMARK_PLUGINS}
+          components={streaming ? MD_COMPONENTS_STREAMING : MD_COMPONENTS_STATIC}
         >
           {content}
         </ReactMarkdown>

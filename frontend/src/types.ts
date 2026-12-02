@@ -1,4 +1,4 @@
-export type ThemeId = "obsidian" | "daylight" | "starfield";
+export type ThemeId = "linen" | "dusk" | "midnight";
 
 export type PermissionMode = "bypass" | "auto" | "accept-edits" | "plan";
 
@@ -124,6 +124,7 @@ export interface OpenTab {
   sessionId: string | null; // null until first turn creates a conversation_id
   title: string;
   cwd: string;
+  nodeId: string; // "" = Linux server, otherwise connected remote PC node id
   model: string;
   effort: string;
   mode: PermissionMode;
@@ -135,6 +136,17 @@ export interface OpenTab {
   streaming: boolean;
   runKey: string | null;
   statusText?: string;
+}
+
+export interface RemoteNodeItem {
+  id: string;
+  name: string;
+  os: string;
+  default_cwd: string;
+  drives: string[];
+  agy_version: string;
+  connected_at: number;
+  online: boolean;
 }
 
 export interface FsEntry {
@@ -150,6 +162,7 @@ export interface FsListResponse {
   path: string;
   name: string;
   parent: string | null;
+  is_drives?: boolean;
   entries: FsEntry[];
 }
 
@@ -220,6 +233,15 @@ export interface UpdateStatusPayload {
   history?: UpdateHistoryEntry[];
 }
 
+export interface ActiveRunInfo {
+  run_key: string;
+  conversation_id: string;
+  cwd: string;
+  model: string;
+  title?: string;
+  started_at: number;
+}
+
 export interface BootstrapPayload {
   hostname: string;
   os: string;
@@ -229,6 +251,8 @@ export interface BootstrapPayload {
   accounts: AccountsPayload;
   bookmarks: string[];
   cli_settings: Record<string, unknown>;
+  active_runs?: ActiveRunInfo[];
+  nodes?: RemoteNodeItem[];
   update_status?: UpdateStatusPayload;
 }
 
@@ -238,4 +262,21 @@ export interface EcosystemPayload {
   skills: { name: string; command: string; description: string; scope: string; path: string }[];
   slash_commands: SlashCommandItem[];
   cli_settings: { path: string; exists: boolean; settings: Record<string, unknown> };
+}
+
+export interface SystemStats {
+  hostname: string;
+  os: string;
+  cpu_count: number;
+  load_1m: number | null;
+  uptime_seconds: number | null;
+  mem_total: number;
+  mem_used: number;
+  mem_avail: number;
+  mem_percent: number | null;
+  disk_total: number;
+  disk_used: number;
+  disk_free: number;
+  disk_percent: number | null;
+  active_runs: number;
 }

@@ -62,7 +62,7 @@ function timeBucket(iso: string): string {
   return "更早";
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
+export const Sidebar: React.FC<SidebarProps> = React.memo(({
   open,
   onCloseMobile,
   sessions,
@@ -159,7 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Backdrop */}
       {open && (
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-30 lg:hidden"
+          className="fixed inset-0 bg-black/55 z-30 lg:hidden"
           onClick={onCloseMobile}
         />
       )}
@@ -173,7 +173,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         style={{
           background: "var(--bg-sidebar)",
           borderColor: "var(--border-subtle)",
-          backdropFilter: "blur(20px)",
         }}
       >
         {/* Brand Header */}
@@ -195,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-display font-semibold text-[14px] tracking-[-0.024em] truncate">AGY Web</span>
+                <span className="font-display font-semibold text-[15px] tracking-[-0.024em] truncate">AGY Web</span>
                 {agyVersion && agyVersion !== "unknown" && (
                   <button
                     type="button"
@@ -209,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }}
                   >
                     {hasFreshUpdate && (
-                      <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--ok)" }} />
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--ok)" }} />
                     )}
                     v{agyVersion}
                   </button>
@@ -382,8 +381,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <div className="flex items-center gap-1.5 min-w-0">
                             {s.running && (
                               <span
-                                className="w-2 h-2 rounded-full shrink-0 animate-pulse"
-                                style={{ background: "var(--ok)" }}
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ background: "var(--ok)", boxShadow: "0 0 6px var(--ok)" }}
+                                title="后台运行中"
                               />
                             )}
                             {isEditing ? (
@@ -417,7 +417,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               </div>
                             ) : (
                               <span
-                                className="text-[13px] font-medium tracking-[-0.012em] truncate flex-1"
+                                className="text-[13.5px] font-medium tracking-[-0.012em] truncate flex-1"
                                 style={{
                                   color: active ? "var(--text-strong)" : "var(--text-primary)",
                                 }}
@@ -529,4 +529,4 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </aside>
     </>
   );
-};
+});

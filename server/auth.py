@@ -152,10 +152,9 @@ def render_login_page(next_url: str = "/", error: str = "") -> str:
       max-width: 390px;
       padding: 32px 28px 28px;
       border-radius: 22px;
-      background: rgba(19, 23, 34, 0.84);
+      background: rgba(19, 23, 34, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(22px);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
     }}
     .logo-wrap {{
       display: flex;

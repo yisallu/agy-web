@@ -23,6 +23,7 @@ interface ComposerProps {
   onAbort: () => void;
   streaming: boolean;
   cwd: string;
+  nodeId: string;
   models: ModelItem[];
   selectedModel: string;
   onSelectModel: (id: string) => void;
@@ -31,6 +32,7 @@ interface ComposerProps {
   mode: PermissionMode;
   onSelectMode: (mode: PermissionMode) => void;
   slashCommands: SlashCommandItem[];
+  placement?: "bottom" | "center";
 }
 
 const EFFORT_OPTIONS = [
@@ -49,13 +51,14 @@ const MODE_OPTIONS: { id: PermissionMode; label: string; desc: string }[] = [
   { id: "plan", label: "规划模式", desc: "仅分析规划不直接修改" },
 ];
 
-export const Composer: React.FC<ComposerProps> = ({
+export const Composer: React.FC<ComposerProps> = React.memo(({
   value,
   onChange,
   onSend,
   onAbort,
   streaming,
   cwd,
+  nodeId,
   models,
   selectedModel,
   onSelectModel,
@@ -64,7 +67,9 @@ export const Composer: React.FC<ComposerProps> = ({
   mode,
   onSelectMode,
   slashCommands,
+  placement = "bottom",
 }) => {
+  const isCentered = placement === "center";
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modelMenuRef = useRef<HTMLDivElement>(null);
@@ -90,7 +95,7 @@ export const Composer: React.FC<ComposerProps> = ({
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
-  }, [value]);
+  }, [value, placement]);
 
   // Close model menu on outside click
   useEffect(() => {
@@ -112,7 +117,7 @@ export const Composer: React.FC<ComposerProps> = ({
     let cancelled = false;
     const timer = setTimeout(() => {
       api
-        .fsSearch(cwd, mentionQuery)
+        .fsSearch(cwd, mentionQuery, nodeId)
         .then((res) => {
           if (!cancelled) {
             setFileResults(res.files.slice(0, 14));
@@ -242,7 +247,7 @@ export const Composer: React.FC<ComposerProps> = ({
     try {
       const refs: string[] = [];
       for (const f of arr) {
-        const res = await api.fsUpload(cwd, f);
+        const res = await api.fsUpload(cwd, f, nodeId);
         refs.push(`@${res.rel_path}`);
       }
       const sep = value && !value.endsWith(" ") && !value.endsWith("\n") ? " " : "";
@@ -275,12 +280,22 @@ export const Composer: React.FC<ComposerProps> = ({
     mentionMode === "slash" ? filteredSlash.length : mentionMode === "file" ? fileResults.length : 0;
 
   return (
-    <div className="px-3 sm:px-6 pb-3.5 pt-1 shrink-0 relative z-10">
-      <div className="max-w-[880px] mx-auto relative">
+    <div
+      className={
+        isCentered
+          ? "px-3 sm:px-6 py-0 shrink-0 relative z-20"
+          : "px-3 sm:px-6 pb-3.5 pt-1 shrink-0 relative z-20"
+      }
+    >
+      <div className={isCentered ? "max-w-[740px] mx-auto relative" : "max-w-[880px] mx-auto relative"}>
         {/* Slash / @ Mention Autocomplete Popover */}
         {mentionMode && mentionItemsCount > 0 && (
           <div
-            className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl border p-1.5 z-40 animate-fade-in max-h-64 overflow-y-auto"
+            className={
+              isCentered
+                ? "absolute top-full left-0 right-0 mt-2 rounded-2xl border p-1.5 z-40 animate-fade-in max-h-[min(15rem,34vh)] overflow-y-auto"
+                : "absolute bottom-full left-0 right-0 mb-2 rounded-2xl border p-1.5 z-40 animate-fade-in max-h-64 overflow-y-auto"
+            }
             style={{
               background: "var(--bg-elevated)",
               borderColor: "var(--border-default)",
@@ -357,7 +372,6 @@ export const Composer: React.FC<ComposerProps> = ({
           className="rounded-2xl border transition-all duration-150"
           style={{
             background: "var(--bg-glass)",
-            backdropFilter: "blur(20px)",
             borderColor: dragActive
               ? "var(--accent-cyan)"
               : focused
@@ -370,7 +384,7 @@ export const Composer: React.FC<ComposerProps> = ({
         >
           <textarea
             ref={textareaRef}
-            rows={1}
+            rows={isCentered ? 2 : 1}
             value={value}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
@@ -380,8 +394,8 @@ export const Composer: React.FC<ComposerProps> = ({
               detectMention(e.target.value, e.target.selectionStart);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="向 Antigravity 下达任务… 输入 / 调用命令与技能，@ 引用文件，支持粘贴或拖拽上传"
-            className="w-full resize-none bg-transparent outline-none px-4 pt-3.5 pb-2 text-[14.5px] leading-relaxed max-h-[220px]"
+            placeholder={isCentered ? "" : "…"}
+            className="w-full resize-none bg-transparent outline-none px-4 pt-3.5 pb-2 text-[15.5px] leading-[1.64] max-h-[220px]"
             style={{ color: "var(--text-primary)" }}
           />
 
@@ -407,7 +421,11 @@ export const Composer: React.FC<ComposerProps> = ({
 
                 {modelOpen && (
                   <div
-                    className="absolute bottom-full left-0 mb-2 w-80 max-w-[90vw] rounded-2xl border p-2 z-50 animate-fade-in"
+                    className={
+                      isCentered
+                        ? "absolute top-full left-0 mt-2 w-80 max-w-[90vw] rounded-2xl border p-2 z-50 animate-fade-in"
+                        : "absolute bottom-full left-0 mb-2 w-80 max-w-[90vw] rounded-2xl border p-2 z-50 animate-fade-in"
+                    }
                     style={{
                       background: "var(--bg-elevated)",
                       borderColor: "var(--border-default)",
@@ -432,7 +450,13 @@ export const Composer: React.FC<ComposerProps> = ({
                         style={{ color: "var(--text-primary)" }}
                       />
                     </div>
-                    <div className="max-h-72 overflow-y-auto space-y-2 pr-0.5">
+                    <div
+                      className={
+                        isCentered
+                          ? "max-h-[min(15rem,32vh)] overflow-y-auto space-y-2 pr-0.5"
+                          : "max-h-72 overflow-y-auto space-y-2 pr-0.5"
+                      }
+                    >
                       {groupedModels.map(([group, list]) => (
                         <div key={group}>
                           <div
@@ -593,4 +617,4 @@ export const Composer: React.FC<ComposerProps> = ({
       </div>
     </div>
   );
-};
+});

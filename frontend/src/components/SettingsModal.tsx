@@ -13,6 +13,7 @@ import {
   ArrowUpCircle,
   Sliders,
   Server,
+  Monitor,
 } from "lucide-react";
 import { api } from "../api";
 import type { AccountsPayload, EcosystemPayload, ModelItem, UpdateStatusPayload } from "../types";
@@ -32,6 +33,8 @@ interface SettingsModalProps {
   onSelectModel: (id: string) => void;
   showBackendModel: boolean;
   onToggleShowBackendModel: (val: boolean) => void;
+  pcMode: boolean;
+  onTogglePcMode: (val: boolean) => void;
   updateStatus: UpdateStatusPayload | null;
   onRunUpdate: () => Promise<{ ok: boolean; upgraded: boolean; from_version: string; to_version: string; output: string }>;
 }
@@ -49,6 +52,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSelectModel,
   showBackendModel,
   onToggleShowBackendModel,
+  pcMode,
+  onTogglePcMode,
   updateStatus,
   onRunUpdate,
 }) => {
@@ -98,7 +103,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65"
       onClick={onClose}
     >
       <div
@@ -332,6 +337,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span
                       className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
                         showBackendModel ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div
+                  className="flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl border"
+                  style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                >
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <Monitor className="w-3.5 h-3.5" style={{ color: "var(--ok)" }} />
+                      本地电脑直连（PC 模式）
+                    </div>
+                    <div className="text-[11.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                      开启后在右侧文件面板显示已连接的本地电脑与磁盘目录（C:\ / D:\ 等），关闭后完全隐藏所有本地电脑入口，保持界面清爽。
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={pcMode}
+                    onClick={() => onTogglePcMode(!pcMode)}
+                    className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                    style={{
+                      background: pcMode ? "var(--ok)" : "var(--border-strong)",
+                    }}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
+                        pcMode ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
                   </button>

@@ -11,7 +11,6 @@ import {
   ChevronRight,
   CheckCircle2,
   XCircle,
-  Loader2,
 } from "lucide-react";
 import type { ToolCallItem } from "../types";
 
@@ -106,7 +105,7 @@ function getToolMeta(tool: ToolCallItem) {
   };
 }
 
-export const ToolCallCard: React.FC<{ tool: ToolCallItem }> = ({ tool }) => {
+export const ToolCallCard: React.FC<{ tool: ToolCallItem }> = React.memo(({ tool }) => {
   const [open, setOpen] = useState(false);
   const meta = getToolMeta(tool);
   const Icon = meta.icon;
@@ -174,7 +173,11 @@ export const ToolCallCard: React.FC<{ tool: ToolCallItem }> = ({ tool }) => {
             </span>
           )}
           {isActive ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: "var(--accent-cyan)" }} />
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ background: "var(--accent-cyan)", boxShadow: "0 0 6px var(--accent-cyan)" }}
+              title="工具执行中"
+            />
           ) : isError ? (
             <XCircle className="w-3.5 h-3.5" style={{ color: "var(--err)" }} />
           ) : (
@@ -254,4 +257,4 @@ export const ToolCallCard: React.FC<{ tool: ToolCallItem }> = ({ tool }) => {
       )}
     </div>
   );
-};
+});

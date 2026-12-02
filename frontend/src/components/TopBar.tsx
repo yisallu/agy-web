@@ -7,8 +7,8 @@ import {
   FolderOpen,
   GitBranch,
   Moon,
-  Sun,
-  Sparkles,
+  Leaf,
+  Sunset,
   UserCircle2,
   Check,
   ChevronDown,
@@ -16,8 +16,9 @@ import {
   SlidersHorizontal,
   Copy,
   Hash,
+  Monitor,
 } from "lucide-react";
-import type { AccountsPayload, GitStatusResponse, OpenTab, ThemeId } from "../types";
+import type { AccountsPayload, GitStatusResponse, OpenTab, RemoteNodeItem, ThemeId } from "../types";
 
 interface TopBarProps {
   sidebarOpen: boolean;
@@ -31,6 +32,7 @@ interface TopBarProps {
   onNewTab: () => void;
   activeSessionId: string | null;
   currentCwd: string;
+  activeNode: RemoteNodeItem | null;
   gitStatus: GitStatusResponse | null;
   onOpenDirPicker: () => void;
   accounts: AccountsPayload;
@@ -41,12 +43,12 @@ interface TopBarProps {
 }
 
 const THEMES: { id: ThemeId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "obsidian", label: "曜石暗色", icon: Moon },
-  { id: "daylight", label: "晨光浅色", icon: Sun },
-  { id: "starfield", label: "星海深空", icon: Sparkles },
+  { id: "linen", label: "暖纸自然", icon: Leaf },
+  { id: "dusk", label: "暖灯暮色", icon: Sunset },
+  { id: "midnight", label: "深夜纯黑", icon: Moon },
 ];
 
-export const TopBar: React.FC<TopBarProps> = ({
+export const TopBar: React.FC<TopBarProps> = React.memo(({
   sidebarOpen,
   onToggleSidebar,
   rightOpen,
@@ -58,6 +60,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNewTab,
   activeSessionId,
   currentCwd,
+  activeNode,
   gitStatus,
   onOpenDirPicker,
   accounts,
@@ -116,7 +119,6 @@ export const TopBar: React.FC<TopBarProps> = ({
       style={{
         background: "var(--bg-glass)",
         borderColor: "var(--border-subtle)",
-        backdropFilter: "blur(18px)",
       }}
     >
       {/* Left Sidebar Toggle */}
@@ -141,7 +143,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div
               key={tab.tabId}
               onClick={() => onSelectTab(tab.tabId)}
-              className="group flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition-all shrink-0 max-w-[190px]"
+              className="group flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[12.5px] cursor-pointer transition-all shrink-0 max-w-[190px]"
               style={{
                 background: active ? "var(--bg-surface)" : "transparent",
                 borderColor: active ? "var(--border-default)" : "transparent",
@@ -150,13 +152,21 @@ export const TopBar: React.FC<TopBarProps> = ({
               }}
             >
               {tab.streaming ? (
-                <Loader2 className="w-3 h-3 animate-spin shrink-0" style={{ color: "var(--accent-cyan)" }} />
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ background: "var(--accent-cyan)", boxShadow: "0 0 6px var(--accent-cyan)" }}
+                  title="后台运行中"
+                />
               ) : (
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"
                   style={{
-                    background: active ? "var(--accent-cyan)" : "var(--text-muted)",
-                    opacity: active ? 1 : 0.45,
+                    background: tab.nodeId
+                      ? "var(--ok)"
+                      : active
+                        ? "var(--accent-cyan)"
+                        : "var(--text-muted)",
+                    opacity: active || tab.nodeId ? 1 : 0.45,
                   }}
                 />
               )}
@@ -168,7 +178,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     e.stopPropagation();
                     onCloseTab(tab.tabId);
                   }}
-                  className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-white/10 transition-opacity cursor-pointer"
+                  className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-[var(--bg-hover)] transition-opacity cursor-pointer"
                   style={{ color: "var(--text-muted)" }}
                 >
                   <X className="w-3 h-3" />
@@ -219,19 +229,29 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         )}
 
-        {/* Workspace & Git Pill */}
+        {/* Workspace, Node & Git Pill */}
         <button
           type="button"
           onClick={onOpenDirPicker}
-          title={`当前工作区: ${currentCwd}\n点击切换目录`}
-          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition-colors max-w-[210px]"
+          title={`当前机器: ${activeNode ? activeNode.name : "Linux 服务器"}\n当前工作区: ${currentCwd}\n点击切换目录或机器`}
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition-colors max-w-[260px]"
           style={{
-            background: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+            background: activeNode ? "rgba(52, 211, 153, 0.1)" : "var(--bg-surface)",
+            borderColor: activeNode ? "rgba(52, 211, 153, 0.35)" : "var(--border-subtle)",
             color: "var(--text-primary)",
           }}
         >
-          <FolderOpen className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--accent-cyan)" }} />
+          {activeNode ? (
+            <>
+              <Monitor className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--ok)" }} />
+              <span className="text-[11px] font-semibold shrink-0" style={{ color: "var(--ok)" }}>
+                {activeNode.name}
+              </span>
+              <span className="opacity-35">·</span>
+            </>
+          ) : (
+            <FolderOpen className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--accent-cyan)" }} />
+          )}
           <span className="truncate font-mono text-[11.5px]">{folderName}</span>
           {gitStatus?.is_repo && gitStatus.branch && (
             <span
@@ -379,4 +399,4 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
     </header>
   );
-};
+});
